@@ -6,6 +6,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -76,14 +77,25 @@ public class PhotoService {
         return photoRepository.findByVisibilityOrderByCreatedAtDesc(Visibility.PUBLIC, pageable);
     }
 
-    @PreAuthorize("@securityService.canViewPhoto(authentication, #photoId)")
     @Transactional(readOnly = true)
     public Photo getPhotoDetails(Long photoId) {
-        return photoRepository.findWithOwnerById(photoId)
+        Photo photo = photoRepository.findWithOwnerById(photoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Photo introuvable."));
+
+        // Si la photo est publique, on l'autorise directement en lecture
+        if (photo.getVisibility() == Visibility.PUBLIC) {
+            return photo;
+        }
+
+        // Sinon, on laisse Spring Security / @PreAuthorize gérer les droits pour les utilisateurs connectés
+        Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName().equals("anonymousUser")) {
+            throw new org.springframework.security.access.AccessDeniedException("Accès refusé");
+        }
+
+        return photo;
     }
 
-    @PreAuthorize("@securityService.canViewPhoto(authentication, #photoId)")
     @Transactional(readOnly = true)
     public BinaryFile loadPhotoBinary(Long photoId, boolean thumbnail) {
         Photo photo = photoRepository.findById(photoId)

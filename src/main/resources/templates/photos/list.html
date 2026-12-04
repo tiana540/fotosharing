@@ -6,7 +6,15 @@
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
 <div class="container">
-    <h1 class="mb-4">Galerie Photos</h1>
+    <div class="p-4 mb-4 bg-light rounded-3 shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">Galerie Photos</h1>
+            <p class="text-muted mb-0">Explorez, partagez et gérez vos souvenirs en toute simplicité.</p>
+        </div>
+        <a th:href="@{/photos/upload}" class="btn btn-primary btn-lg px-4 shadow">
+            <i class="bi bi-cloud-upload-fill me-2"></i> Téléverser une photo
+        </a>
+    </div>
 
     <!-- Onglets -->
     <ul class="nav nav-tabs mb-4">
