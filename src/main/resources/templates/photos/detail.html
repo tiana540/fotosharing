@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${photo.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container mb-5">
+    <div class="row">
+        <!-- Affichage de l'image -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-sm">
+                <img th:src="@{/photos/{id}/file(id=${photo.id})}" class="card-img-top img-fluid rounded" alt="Photo">
+                <div class="card-body">
+                    <h2 th:text="${photo.title}">Titre</h2>
+                    <p class="text-muted small">Propriétaire : <span th:text="${photo.ownerUsername}"></span> | Posté le <span th:text="${#temporals.format(photo.createdAt, 'dd-MM-yyyy HH:mm')}"></span></p>
+                    <p th:text="${photo.description}" class="card-text"></p>
+
+                    <!-- Actions Propriétaire / Admin -->
+                    <div class="d-flex gap-2 mt-3" th:if="${photo.canDelete || photo.canEdit}">
+                        <form th:if="${photo.canDelete}" th:action="@{/photos/{id}/delete(id=${photo.id})}" method="post" onsubmit="return confirm('Supprimer définitivement cette photo ?');">
+                            <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i> Supprimer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panneau latéral : Commentaires & Partages -->
+        <div class="col-lg-4">
+            <!-- Visibilité & Modification -->
+            <div class="card shadow-sm mb-4" th:if="${photo.canChangeVisibility}">
+                <div class="card-body">
+                    <h5 class="card-title">Visibilité</h5>
+                    <form th:action="@{/photos/{id}/visibility(id=${photo.id})}" method="post" class="input-group">
+                        <select name="visibility" class="form-select form-select-sm">
+                            <option th:each="v : ${visibilities}" th:value="${v}" th:text="${v}" th:selected="${v == photo.visibility}"></option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Mettre à jour</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Ajouter à un album -->
+            <div class="card shadow-sm mb-4" th:if="${!userAlbums.isEmpty()}">
+                <div class="card-body">
+                    <h5 class="card-title">Ajouter à un album</h5>
+                    <form th:action="@{/albums/{id}/photos(id=${albumId})}" method="post" class="input-group" th:each="album : ${userAlbums}">
+                        <!-- Formulaire simplifié d'ajout album -->
+                    </form>
+                </div>
+            </div>
+
+            <!-- Partages (si ADMIN ou Propriétaire) -->
+            <div class="card shadow-sm mb-4" th:if="${photo.canManageShares}">
+                <div class="card-body">
+                    <h5 class="card-title">Partages</h5>
+                    <form th:action="@{/photos/{id}/shares(id=${photo.id})}" method="post" class="mb-3">
+                        <input type="text" name="targetUsername" class="form-control form-control-sm mb-2" placeholder="Nom d'utilisateur" required>
+                        <select name="permissionLevel" class="form-select form-select-sm mb-2">
+                            <option th:each="lvl : ${permissionLevels}" th:value="${lvl}" th:text="${lvl}"></option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Partager</button>
+                    </form>
+                    <ul class="list-group list-group-flush small" th:if="${!photo.shares.isEmpty()}">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0" th:each="share : ${photo.shares}">
+                            <div>
+                                <span class="fw-bold" th:text="${share.username}"></span>
+                                <span class="badge bg-info text-dark" th:text="${share.permissionLevel}"></span>
+                            </div>
+                            <form th:action="@{/photos/{id}/shares/{userId}/delete(id=${photo.id},userId=${share.userId})}" method="post">
+                                <button type="submit" class="btn btn-link text-danger p-0 small">Révoquer</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Commentaires -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Commentaires</h5>
+                    <div class="mb-3" style="max-height: 250px; overflow-y: auto;" th:if="${!photo.comments.isEmpty()}">
+                        <div class="border-bottom pb-2 mb-2" th:each="c : ${photo.comments}">
+                            <div class="d-flex justify-content-between">
+                                <strong class="small" th:text="${c.authorUsername}"></strong>
+                                <form th:if="${c.canDelete}" th:action="@{/photos/{photoId}/comments/{commentId}/delete(photoId=${photo.id},commentId=${c.id})}" method="post">
+                                    <button type="submit" class="btn btn-link text-danger p-0" style="font-size: 0.75rem;">Supprimer</button>
+                                </form>
+                            </div>
+                            <p class="mb-1 small" th:text="${c.text}"></p>
+                            <span class="text-muted" style="font-size: 0.7rem;" th:text="${#temporals.format(c.createdAt, 'dd-MM HH:mm')}"></span>
+                        </div>
+                    </div>
+                    <p class="text-muted small" th:if="${photo.comments.isEmpty()}">Aucun commentaire.</p>
+
+                    <!-- Formulaire d'ajout de commentaire -->
+                    <form th:if="${photo.canComment}" th:action="@{/photos/{id}/comments(id=${photo.id})}" method="post">
+                        <textarea name="text" class="form-control form-control-sm mb-2" rows="2" placeholder="Ajouter un commentaire..." required></textarea>
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Commenter</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

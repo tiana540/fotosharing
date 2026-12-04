@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${album.name})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 th:text="${album.name}"></h1>
+            <p class="text-muted" th:text="${album.description}"></p>
+        </div>
+        <form th:action="@{/albums/{id}/delete(id=${album.id})}" method="post" onsubmit="return confirm('Supprimer cet album ?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer l'album</button>
+        </form>
+    </div>
+
+    <h3 class="h5 mb-3">Photos de l'album</h3>
+    <div class="row row-cols-1 row-cols-md-4 g-4" th:if="${!album.photos.isEmpty()}">
+        <div class="col" th:each="photo : ${album.photos}">
+            <div class="card h-100 shadow-sm">
+                <a th:href="@{/photos/{id}(id=${photo.id})}">
+                    <img th:src="${photo.hasThumbnail} ? @{/photos/{id}/file(id=${photo.id},thumb=true)} : @{/photos/{id}/file(id=${photo.id})}"
+                         class="card-img-top object-fit-cover" style="height: 180px;" alt="Photo">
+                </a>
+                <div class="card-body p-2 d-flex justify-content-between align-items-center">
+                    <span class="card-title text-truncate small fw-bold mb-0" th:text="${photo.title}"></span>
+                    <form th:action="@{/albums/{id}/photos/{photoId}/delete(id=${album.id},photoId=${photo.id})}" method="post">
+                        <button type="submit" class="btn btn-link text-danger p-0"><i class="bi bi-x-circle"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="alert alert-info" th:if="${album.photos.isEmpty()}">Cet album ne contient aucune photo.</div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

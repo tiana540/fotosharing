@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Galerie de photos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+    <h1 class="mb-4">Galerie Photos</h1>
+
+    <!-- Onglets -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${currentTab == 'mine'} ? 'active'" th:href="@{/photos(tab='mine')}">Mes photos</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${currentTab == 'shared'} ? 'active'" th:href="@{/photos(tab='shared')}">Partagées avec moi</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${currentTab == 'public'} ? 'active'" th:href="@{/photos(tab='public')}">Photos publiques</a>
+        </li>
+    </ul>
+
+    <!-- Grille de photos -->
+    <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4" th:if="${!photos.isEmpty()}">
+        <div class="col" th:each="photo : ${photos}">
+            <div class="card h-100 shadow-sm">
+                <a th:href="@{/photos/{id}(id=${photo.id})}">
+                    <img th:src="${photo.hasThumbnail} ? @{/photos/{id}/file(id=${photo.id},thumb=true)} : @{/photos/{id}/file(id=${photo.id})}"
+                         class="card-img-top object-fit-cover" style="height: 200px;" alt="Photo">
+                </a>
+                <div class="card-body">
+                    <h5 class="card-title text-truncate" th:text="${photo.title}">Titre</h5>
+                    <p class="card-text text-muted small mb-1">Par <span th:text="${photo.ownerUsername}">Auteur</span></p>
+                    <span class="badge" th:classappend="${photo.visibility.name() == 'PUBLIC'} ? 'bg-success' : 'bg-secondary'" th:text="${photo.visibility}">PRIVATE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info" th:if="${photos.isEmpty()}">
+        Aucune photo à afficher dans cet onglet.
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

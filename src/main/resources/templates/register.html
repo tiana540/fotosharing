@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Inscription')}"></head>
+<body class="bg-light">
+<div class="container mt-5" style="max-width: 450px;">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="text-center mb-4">Inscription</h2>
+            <form th:action="@{/register}" th:object="${user}" method="post">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+                    <p th:each="err : ${#fields.globalErrors()}" th:text="${err}" class="mb-0"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Nom d'utilisateur</label>
+                    <input type="text" th:field="*{username}" class="form-control" required>
+                    <div class="text-danger small" th:errors="*{username}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Adresse e-mail</label>
+                    <input type="email" th:field="*{email}" class="form-control" required>
+                    <div class="text-danger small" th:errors="*{email}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mot de passe</label>
+                    <input type="password" th:field="*{password}" class="form-control" required>
+                    <div class="text-danger small" th:errors="*{password}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirmer le mot de passe</label>
+                    <input type="password" th:field="*{confirmPassword}" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-success w-100 mb-3">S'inscrire</button>
+            </form>
+            <div class="text-center small">
+                Déjà un compte ? <a th:href="@{/login}">Se connecter</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
