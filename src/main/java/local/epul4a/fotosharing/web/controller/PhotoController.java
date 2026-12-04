@@ -3,6 +3,7 @@ package local.epul4a.fotosharing.web.controller;
 import local.epul4a.fotosharing.domain.*;
 import local.epul4a.fotosharing.repository.AlbumRepository;
 import local.epul4a.fotosharing.repository.CommentaireRepository;
+import local.epul4a.fotosharing.service.AlbumService;
 import local.epul4a.fotosharing.service.PhotoService;
 import local.epul4a.fotosharing.service.SecurityService;
 import local.epul4a.fotosharing.service.SharingService;
@@ -35,6 +36,7 @@ public class PhotoController {
     private final PhotoService photoService;
     private final SharingService sharingService;
     private final SecurityService securityService;
+    private final AlbumService albumService;
     private final CommentaireRepository commentaireRepository;
     private final AlbumRepository albumRepository;
     private final WebMapper webMapper;
@@ -44,13 +46,15 @@ public class PhotoController {
                            SecurityService securityService,
                            CommentaireRepository commentaireRepository,
                            AlbumRepository albumRepository,
-                           WebMapper webMapper) {
+                           WebMapper webMapper,
+                           AlbumService albumService) {
         this.photoService = photoService;
         this.sharingService = sharingService;
         this.securityService = securityService;
         this.commentaireRepository = commentaireRepository;
         this.albumRepository = albumRepository;
         this.webMapper = webMapper;
+        this.albumService = albumService;
     }
 
     @GetMapping
@@ -109,10 +113,10 @@ public class PhotoController {
         PhotoDetailDTO detail = webMapper.toPhotoDetail(photo, comments, shares, auth);
 
         // Albums de l'utilisateur courant pour le formulaire "Ajouter à un album"
-        List<AlbumSummaryDTO> userAlbums = albumRepository
-                .findByOwnerIdOrderByCreatedAtDesc(photo.getOwner().getId(), PageRequest.of(0, 50))
+        List<AlbumSummaryDTO> userAlbums = albumService
+                .getUserAlbums(auth.getName(), PageRequest.of(0, 50))
                 .stream()
-                .map(a -> webMapper.toAlbumSummary(a, 0))
+                .map(a -> webMapper.toAlbumSummary(a, a.getPhotos().size()))
                 .toList();
 
         model.addAttribute("photo", detail);
@@ -151,12 +155,20 @@ public class PhotoController {
                                    Authentication auth,
                                    RedirectAttributes redirectAttributes) {
         try {
+            Photo photo = photoService.getPhotoDetails(id);
+            boolean isOwner = photo.getOwner().getUsername().equals(auth.getName());
+
             photoService.changeVisibility(id, visibility, auth.getName());
             redirectAttributes.addFlashAttribute("message", "Visibilité modifiée.");
+
+            if (!isOwner && visibility == Visibility.PRIVATE) {
+                return "redirect:/photos?tab=public";
+            }
+            return "redirect:/photos/" + id;
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/photos/" + id;
         }
-        return "redirect:/photos/" + id;
     }
 
     @PostMapping("/{id}/delete")
