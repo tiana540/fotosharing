@@ -1,15 +1,41 @@
 services:
   db:
     image: mariadb:11
+    container_name: fotosharing_db
     environment:
-      MARIADB_DATABASE: fotoshare
-      MARIADB_USER: fotoshare
+      MARIADB_DATABASE: ${DB_NAME:-fotoshare}
+      MARIADB_USER: ${DB_USER:-fotoshare}
       MARIADB_PASSWORD: ${DB_PASSWORD}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     ports:
       - "3306:3306"   # dev seulement ; à retirer pour le rendu final
     volumes:
-      - db_data:/var/lib/mysql
+      - db_data:/var/lib/mysql:z
       - ./db/init:/docker-entrypoint-initdb.d:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb -u$${MARIADB_USER:-fotoshare} -p$${MARIADB_PASSWORD} -e 'SELECT 1' $${MARIADB_DATABASE:-fotoshare} >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fotosharing_app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/${DB_NAME:-fotoshare}
+      DB_USER: ${DB_USER:-fotoshare}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      STORAGE_LOCATION: /app/storage
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./storage:/app/storage:z
+
 volumes:
   db_data:
