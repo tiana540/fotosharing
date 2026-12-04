@@ -1,6 +1,7 @@
 services:
   db:
     image: mariadb:11
+    container_name: fotosharing_db
     environment:
       MARIADB_DATABASE: fotoshare
       MARIADB_USER: fotoshare
@@ -9,7 +10,13 @@ services:
     ports:
       - "3306:3306"   # dev seulement ; à retirer pour le rendu final
     volumes:
-      - db_data:/var/lib/mysql
+      - db_data:/var/lib/mysql:z
       - ./db/init:/docker-entrypoint-initdb.d:ro,z
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
 volumes:
   db_data:
