@@ -1,5 +1,5 @@
 # --- Étape 1 : Build de l'application avec Maven ---
-FROM amazoncorretto:17-al2023 AS build
+FROM docker.io/library/eclipse-temurin:17-jdk AS build
 WORKDIR /app
 
 COPY mvnw pom.xml ./
@@ -10,11 +10,10 @@ COPY src src
 RUN ./mvnw clean package -DskipTests -B
 
 # --- Étape 2 : Runtime léger ---
-FROM amazoncorretto:17-al2023
+FROM docker.io/library/eclipse-temurin:17-jre
 WORKDIR /app
 
 RUN mkdir -p /app/storage
-
 COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 8080
