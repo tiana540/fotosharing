@@ -36,6 +36,10 @@ public class SecurityService {
 
         Photo photo = photoRepository.findById(photoId).orElse(null);
         if (photo == null) return false;
+        // Si la photo est publique, tout le monde (même non connecté) peut la voir
+        if (photo.getVisibility() == Visibility.PUBLIC) {
+            return true;
+        }
 
         if (isOwner(photo, user)) return true;
         if (photo.getVisibility() == Visibility.PUBLIC) return true;

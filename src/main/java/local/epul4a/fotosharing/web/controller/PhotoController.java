@@ -58,19 +58,32 @@ public class PhotoController {
     }
 
     @GetMapping
-    public String listPhotos(@RequestParam(defaultValue = "mine") String tab,
+    public String listPhotos(@RequestParam(required = false) String tab,
                              @RequestParam(defaultValue = "0") int page,
                              Authentication auth,
                              Model model) {
+
+        boolean isAuthenticated = (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser"));
+
+        // Redirection immédiate vers le login si un anonyme essaie d'accéder à un onglet privé
+        if (!isAuthenticated && ("mine".equals(tab) || "shared".equals(tab))) {
+            return "redirect:/login";
+        }
+
+        // Si aucun onglet n'est spécifié :
+        if (tab == null) {
+            tab = isAuthenticated ? "mine" : "public";
+        }
+
         Pageable pageable = PageRequest.of(Math.max(0, page), 12);
-        String username = auth.getName();
+        String username = isAuthenticated ? auth.getName() : null;
 
         Page<Photo> photoPage = switch (tab) {
-            case "shared" -> photoService.getSharedPhotos(username, pageable);
+            case "shared" -> isAuthenticated ? photoService.getSharedPhotos(username, pageable) : Page.empty();
             case "public" -> photoService.getPublicPhotos(pageable);
             default -> {
                 tab = "mine";
-                yield photoService.getUserPhotos(username, pageable);
+                yield isAuthenticated ? photoService.getUserPhotos(username, pageable) : Page.empty();
             }
         };
 
@@ -102,22 +115,38 @@ public class PhotoController {
     public String photoDetail(@PathVariable Long id, Authentication auth, Model model) {
         Photo photo = photoService.getPhotoDetails(id);
 
+        // Vérification de l'authentification
+        boolean isAuthenticated = (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser"));
+
+        if (photo.getVisibility() != Visibility.PUBLIC) {
+            if (!isAuthenticated) {
+                // Utilisateur non connecté essayant d'accéder à une photo privée -> Redirection vers le login
+                return "redirect:/login";
+            }
+            // Si connecté mais sans droits, securityService lèvera l'accès refusé (qui gérera le 404)
+            if (!securityService.canViewPhoto(auth, id)) {
+                throw new org.springframework.security.access.AccessDeniedException("Accès refusé");
+            }
+        }
+
         List<Commentaire> comments = commentaireRepository
                 .findByPhotoIdOrderByCreatedAtDesc(id, PageRequest.of(0, 100))
                 .getContent();
 
-        List<Partage> shares = securityService.canManageShares(auth, id)
+        // Sécurisation de l'appel pour les utilisateurs non connectés
+        List<Partage> shares = (isAuthenticated && securityService.canManageShares(auth, id))
                 ? sharingService.listSharesForPhoto(id)
                 : List.of();
 
         PhotoDetailDTO detail = webMapper.toPhotoDetail(photo, comments, shares, auth);
 
-        // Albums de l'utilisateur courant pour le formulaire "Ajouter à un album"
-        List<AlbumSummaryDTO> userAlbums = albumService
-                .getUserAlbums(auth.getName(), PageRequest.of(0, 50))
+        // Albums de l'utilisateur courant uniquement s'il est connecté
+        List<AlbumSummaryDTO> userAlbums = isAuthenticated
+                ? albumService.getUserAlbums(auth.getName(), PageRequest.of(0, 50))
                 .stream()
                 .map(a -> webMapper.toAlbumSummary(a, a.getPhotos().size()))
-                .toList();
+                .toList()
+                : List.of();
 
         model.addAttribute("photo", detail);
         model.addAttribute("permissionLevels", PermissionLevel.values());
@@ -128,7 +157,16 @@ public class PhotoController {
 
     @GetMapping("/{id}/file")
     public ResponseEntity<Resource> servePhotoFile(@PathVariable Long id,
-                                                   @RequestParam(defaultValue = "false") boolean thumb) {
+                                                   @RequestParam(defaultValue = "false") boolean thumb,Authentication auth) {
+        Photo photo = photoService.getPhotoDetails(id);
+
+        // Vérification de sécurité pour le fichier
+        boolean isAuthenticated = (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser"));
+        if (photo.getVisibility() != Visibility.PUBLIC) {
+            if (!isAuthenticated || !securityService.canViewPhoto(auth, id)) {
+                throw new org.springframework.security.access.AccessDeniedException("Accès refusé");
+            }
+        }
         PhotoService.BinaryFile binary = photoService.loadPhotoBinary(id, thumb);
 
         return ResponseEntity.ok()

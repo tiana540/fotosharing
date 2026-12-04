@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableMethodSecurity
@@ -22,6 +23,14 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/images/static/**", "/login", "/register").permitAll()
+                        // 1. Autoriser uniquement la galerie publique et les détails publics en GET
+                        .requestMatchers(HttpMethod.GET, "/photos", "/photos/public/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/photos/{id:[0-9]+}").permitAll() // détail d'une photo (géré dans le controller si publique)
+                        .requestMatchers(HttpMethod.GET, "/photos/{id:[0-9]+}/file").permitAll() // fichier binaire
+
+                        // 2. Tout le reste sous /photos (upload, mes photos, etc.) et /albums exige d'être connecté
+                        .requestMatchers("/photos/upload", "/albums/**").authenticated()
+
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

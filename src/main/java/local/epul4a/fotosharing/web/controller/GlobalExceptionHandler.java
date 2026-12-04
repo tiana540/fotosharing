@@ -14,12 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(AccessDeniedException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN)
-    public String handleAccessDenied(AccessDeniedException ex, Model model) {
-        model.addAttribute("message", "Vous n'avez pas les droits nécessaires pour accéder à cette ressource.");
-        return "error/403";
-    }
+
 
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
@@ -38,5 +33,12 @@ public class GlobalExceptionHandler {
     public String handleStorageException(StorageException ex, RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("error", ex.getMessage());
         return "redirect:/photos/upload";
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND) // Renvoie un 404 au lieu d'un 403 pour masquer l'existence de la ressource
+    public String handleAccessDeniedAsNotFound(AccessDeniedException ex, Model model) {
+        model.addAttribute("message", "Ressource introuvable.");
+        return "error/404";
     }
 }
