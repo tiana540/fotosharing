@@ -45,8 +45,12 @@
             <div class="card shadow-sm mb-4" th:if="${!userAlbums.isEmpty()}">
                 <div class="card-body">
                     <h5 class="card-title">Ajouter à un album</h5>
-                    <form th:action="@{/albums/{id}/photos(id=${albumId})}" method="post" class="input-group" th:each="album : ${userAlbums}">
-                        <!-- Formulaire simplifié d'ajout album -->
+                    <form th:action="@{/albums/add-photo}" method="post" class="input-group">
+                        <input type="hidden" name="photoId" th:value="${photo.id}">
+                        <select name="albumId" class="form-select form-select-sm">
+                            <option th:each="alb : ${userAlbums}" th:value="${alb.id}" th:text="${alb.name}">Album</option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Ajouter</button>
                     </form>
                 </div>
             </div>

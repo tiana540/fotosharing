@@ -82,4 +82,13 @@ public class AlbumController {
         redirectAttributes.addFlashAttribute("message", "Album supprimé.");
         return "redirect:/albums";
     }
+
+    @PostMapping("/add-photo")
+    public String addPhotoFromSelection(@RequestParam Long albumId,
+                                        @RequestParam Long photoId,
+                                        RedirectAttributes redirectAttributes) {
+        albumService.addPhotoToAlbum(albumId, photoId);
+        redirectAttributes.addFlashAttribute("message", "Photo ajoutée à l'album.");
+        return "redirect:/albums/" + albumId;
+    }
 }
