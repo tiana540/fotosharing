@@ -84,10 +84,17 @@ public class PhotoController {
         Page<Photo> photoPage = photoService.searchPhotos(keyword, albumId, tab, username, pageable);
 
         Page<PhotoCardDTO> cards = photoPage.map(webMapper::toPhotoCard);
+        List<AlbumSummaryDTO> userAlbums = isAuthenticated
+                ? albumService.getUserAlbums(auth.getName(), PageRequest.of(0, 100))
+                .stream()
+                .map(a -> webMapper.toAlbumSummary(a, a.getPhotos().size()))
+                .toList()
+                : List.of();
         model.addAttribute("photos", cards);
         model.addAttribute("currentTab", tab);
         model.addAttribute("keyword", keyword);
         model.addAttribute("albumId", albumId);
+        model.addAttribute("userAlbums", userAlbums);
         return "photos/list";
     }
 
