@@ -29,6 +29,20 @@
         </li>
     </ul>
 
+    <!-- Barre de recherche -->
+    <form method="get" th:action="@{/photos}" class="row g-3 mb-4">
+        <input type="hidden" name="tab" th:value="${currentTab}" />
+        <div class="col-md-6">
+            <input type="text" class="form-control" name="keyword" th:value="${keyword}" placeholder="Rechercher par titre..." />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Rechercher</button>
+        </div>
+        <div class="col-md-2" th:if="${keyword != null and keyword != ''}">
+            <a th:href="@{/photos(tab=${currentTab})}" class="btn btn-outline-secondary w-100">Réinitialiser</a>
+        </div>
+    </form>
+
     <!-- Grille de photos -->
     <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4" th:if="${!photos.isEmpty()}">
         <div class="col" th:each="photo : ${photos}">

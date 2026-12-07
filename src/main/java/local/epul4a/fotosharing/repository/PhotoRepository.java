@@ -28,4 +28,14 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
     Page<Photo> findSharedWithUser(@Param("userId") Long userId, Pageable pageable);
 
     List<Photo> findAllByOwnerId(Long ownerId);
+
+    // Recherche par titre
+    Page<Photo> findByVisibilityAndTitleContainingIgnoreCase(Visibility visibility, String title, Pageable pageable);
+
+    // Recherche par titre pour les photos d'un utilisateur spécifique
+    Page<Photo> findByOwnerIdAndTitleContainingIgnoreCase(Long ownerId, String title, Pageable pageable);
+
+    // Recherche par album
+    @Query("SELECT p FROM Album a JOIN a.photos p WHERE a.id = :albumId AND (:title IS NULL OR LOWER(p.title) LIKE LOWER(CONCAT('%', :title, '%')))")
+    Page<Photo> findByAlbumIdAndTitleContaining(@Param("albumId") Long albumId, @Param("title") String title, Pageable pageable);
 }

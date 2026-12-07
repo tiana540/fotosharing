@@ -59,6 +59,8 @@ public class PhotoController {
 
     @GetMapping
     public String listPhotos(@RequestParam(required = false) String tab,
+                             @RequestParam(required = false) String keyword,
+                             @RequestParam(required = false) Long albumId,
                              @RequestParam(defaultValue = "0") int page,
                              Authentication auth,
                              Model model) {
@@ -78,18 +80,14 @@ public class PhotoController {
         Pageable pageable = PageRequest.of(Math.max(0, page), 12);
         String username = isAuthenticated ? auth.getName() : null;
 
-        Page<Photo> photoPage = switch (tab) {
-            case "shared" -> isAuthenticated ? photoService.getSharedPhotos(username, pageable) : Page.empty();
-            case "public" -> photoService.getPublicPhotos(pageable);
-            default -> {
-                tab = "mine";
-                yield isAuthenticated ? photoService.getUserPhotos(username, pageable) : Page.empty();
-            }
-        };
+
+        Page<Photo> photoPage = photoService.searchPhotos(keyword, albumId, tab, username, pageable);
 
         Page<PhotoCardDTO> cards = photoPage.map(webMapper::toPhotoCard);
         model.addAttribute("photos", cards);
         model.addAttribute("currentTab", tab);
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("albumId", albumId);
         return "photos/list";
     }
 

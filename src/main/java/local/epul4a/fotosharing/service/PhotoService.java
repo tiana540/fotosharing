@@ -205,4 +205,27 @@ public class PhotoService {
     }
 
     public record BinaryFile(Resource resource, String contentType) {}
+
+    @Transactional(readOnly = true)
+    public Page<Photo> searchPhotos(String keyword, Long albumId, String tab, String username, Pageable pageable) {
+        String searchKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+
+        if (albumId != null) {
+            return photoRepository.findByAlbumIdAndTitleContaining(albumId, searchKeyword, pageable);
+        }
+
+        if ("public".equals(tab) || username == null) {
+            if (searchKeyword == null) {
+                return photoRepository.findByVisibilityOrderByCreatedAtDesc(Visibility.PUBLIC, pageable);
+            }
+            return photoRepository.findByVisibilityAndTitleContainingIgnoreCase(Visibility.PUBLIC, searchKeyword, pageable);
+        } else {
+            Utilisateur user = utilisateurRepository.findByUsername(username)
+                    .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable."));
+            if (searchKeyword == null) {
+                return photoRepository.findByOwnerIdOrderByCreatedAtDesc(user.getId(), pageable);
+            }
+            return photoRepository.findByOwnerIdAndTitleContainingIgnoreCase(user.getId(), searchKeyword, pageable);
+        }
+    }
 }
