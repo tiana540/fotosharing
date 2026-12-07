@@ -6,7 +6,16 @@
     <div class="card shadow-sm">
         <div class="card-body p-4">
             <h2 class="text-center mb-4">Connexion</h2>
-            <div th:if="${param.error}" class="alert alert-danger">Identifiant ou mot de passe incorrect.</div>
+            <!-- Affichage dynamique des erreurs et du blocage -->
+            <div th:if="${param.error}" class="alert alert-danger">
+                <span th:if="${session['SPRING_SECURITY_LAST_EXCEPTION'] != null}">
+                    <span th:text="${session['SPRING_SECURITY_LAST_EXCEPTION'].message}">Erreur</span>
+                    <span th:if="${#strings.contains(session['SPRING_SECURITY_LAST_EXCEPTION'].message, 'bloqu')}">. Réessayez dans 3 minutes.</span>
+                </span>
+                <span th:unless="${session['SPRING_SECURITY_LAST_EXCEPTION'] != null}">
+                    Identifiant ou mot de passe incorrect.
+                </span>
+            </div>
             <div th:if="${param.logout}" class="alert alert-info">Vous avez été déconnecté.</div>
             <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
 
