@@ -78,6 +78,7 @@ public class PhotoService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@securityService.canViewPhoto(authentication, #photoId)")
     public Photo getPhotoDetails(Long photoId) {
         Photo photo = photoRepository.findWithOwnerById(photoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Photo introuvable."));
@@ -97,6 +98,7 @@ public class PhotoService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("@securityService.canViewPhoto(authentication, #photoId)")
     public BinaryFile loadPhotoBinary(Long photoId, boolean thumbnail) {
         Photo photo = photoRepository.findById(photoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Photo introuvable."));
