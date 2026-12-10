@@ -29,6 +29,36 @@
         </li>
     </ul>
 
+    <!-- Barre de recherche (Titre + Album) -->
+    <form method="get" th:action="@{/photos}" class="row g-3 mb-4">
+        <input type="hidden" name="tab" th:value="${currentTab}" />
+
+        <!-- Recherche par titre -->
+        <div class="col-md-5">
+            <input type="text" class="form-control" name="keyword" th:value="${keyword}" placeholder="Rechercher par titre..." />
+        </div>
+
+        <!-- Filtre par album -->
+        <div class="col-md-4" th:if="${!userAlbums.isEmpty()}">
+            <select class="form-select" name="albumId">
+                <option value="">-- Tous les albums --</option>
+                <option th:each="album : ${userAlbums}"
+                        th:value="${album.id}"
+                        th:text="${album.name()}"
+                        th:selected="${album.id == albumId}">Album</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+        </div>
+        <div class="col-md-1" th:if="${keyword != null and keyword != '' or albumId != null}">
+            <a th:href="@{/photos(tab=${currentTab})}" class="btn btn-outline-secondary w-100" title="Réinitialiser">
+                <i class="bi bi-x-lg"></i>
+            </a>
+        </div>
+    </form>
+
     <!-- Grille de photos -->
     <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4" th:if="${!photos.isEmpty()}">
         <div class="col" th:each="photo : ${photos}">

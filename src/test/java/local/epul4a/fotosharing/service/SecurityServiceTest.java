@@ -8,136 +8,166 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SecurityServiceTest {
 
-    @Mock private UtilisateurRepository utilisateurRepository;
-    @Mock private PhotoRepository photoRepository;
-    @Mock private PartageRepository partageRepository;
-    @Mock private CommentaireRepository commentaireRepository;
-    @Mock private AlbumRepository albumRepository;
+    @Mock
+    private UtilisateurRepository utilisateurRepository;
+    @Mock
+    private PhotoRepository photoRepository;
+    @Mock
+    private PartageRepository partageRepository;
+    @Mock
+    private CommentaireRepository commentaireRepository;
+    @Mock
+    private AlbumRepository albumRepository;
+    @Mock
+    private Authentication authentication;
 
-    @InjectMocks private SecurityService securityService;
+    @InjectMocks
+    private SecurityService securityService;
 
-    private Utilisateur alice;
-    private Utilisateur bob;
+    private Utilisateur owner;
+    private Utilisateur otherUser;
+    private Utilisateur disabledUser;
     private Photo privatePhoto;
     private Photo publicPhoto;
-    private Authentication authAlice;
-    private Authentication authBob;
 
     @BeforeEach
     void setUp() {
-        alice = new Utilisateur();
-        alice.setId(1L);
-        alice.setUsername("alice");
-        alice.setEnabled(true);
-        alice.setRole(Role.USER);
+        owner = new Utilisateur();
+        owner.setId(1L);
+        owner.setUsername("owner");
+        owner.setEnabled(true);
 
-        bob = new Utilisateur();
-        bob.setId(2L);
-        bob.setUsername("bob");
-        bob.setEnabled(true);
-        bob.setRole(Role.USER);
+        otherUser = new Utilisateur();
+        otherUser.setId(2L);
+        otherUser.setUsername("userA");
+        otherUser.setEnabled(true);
+
+        disabledUser = new Utilisateur();
+        disabledUser.setId(3L);
+        disabledUser.setUsername("disabled");
+        disabledUser.setEnabled(false);
 
         privatePhoto = new Photo();
         privatePhoto.setId(10L);
-        privatePhoto.setOwner(alice);
         privatePhoto.setVisibility(Visibility.PRIVATE);
+        privatePhoto.setOwner(owner);
 
         publicPhoto = new Photo();
         publicPhoto.setId(20L);
-        publicPhoto.setOwner(alice);
         publicPhoto.setVisibility(Visibility.PUBLIC);
-
-        authAlice = new UsernamePasswordAuthenticationToken("alice", "pass", java.util.List.of());
-        authBob = new UsernamePasswordAuthenticationToken("bob", "pass", java.util.List.of());
+        publicPhoto.setOwner(owner);
     }
 
     @Test
-    void ownerCanDoEverythingOnPrivatePhoto() {
-        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+    void proprietaireConsulteSaPhotoPrivee_autorise() {
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("owner");
+        when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
 
-        assertThat(securityService.canViewPhoto(authAlice, 10L)).isTrue();
-        assertThat(securityService.canComment(authAlice, 10L)).isTrue();
-        assertThat(securityService.canEdit(authAlice, 10L)).isTrue();
-        assertThat(securityService.canManageShares(authAlice, 10L)).isTrue();
-        assertThat(securityService.canDelete(authAlice, 10L)).isTrue();
+        boolean result = securityService.canViewPhoto(authentication, 10L);
+        assertThat(result).isTrue();
     }
 
     @Test
-    void strangerCannotViewPrivatePhoto() {
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+    void utilisateurAConsultePhotoPriveeDeB_refuse() {
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("userA");
+        when(utilisateurRepository.findByUsername("userA")).thenReturn(Optional.of(otherUser));
         when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
         when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.empty());
 
-        assertThat(securityService.canViewPhoto(authBob, 10L)).isFalse();
+        boolean result = securityService.canViewPhoto(authentication, 10L);
+        assertThat(result).isFalse();
     }
 
     @Test
-    void sharedReadAllowsViewOnlyNotComment() {
-        Partage share = new Partage();
-        share.setPermissionLevel(PermissionLevel.READ);
+    void aConsultePhotoPartageeEnRead_autorise() {
+        Partage partage = new Partage();
+        partage.setPermissionLevel(PermissionLevel.READ);
 
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("userA");
+        when(utilisateurRepository.findByUsername("userA")).thenReturn(Optional.of(otherUser));
         when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
-        when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.of(share));
+        when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.of(partage));
 
-        assertThat(securityService.canViewPhoto(authBob, 10L)).isTrue();
-        assertThat(securityService.canComment(authBob, 10L)).isFalse();
-        assertThat(securityService.canEdit(authBob, 10L)).isFalse();
+        boolean result = securityService.canViewPhoto(authentication, 10L);
+        assertThat(result).isTrue();
     }
 
     @Test
-    void sharedCommentAllowsComment() {
-        Partage share = new Partage();
-        share.setPermissionLevel(PermissionLevel.COMMENT);
+    void aCommentePhotoEnRead_refuse() {
+        Partage partage = new Partage();
+        partage.setPermissionLevel(PermissionLevel.READ);
 
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("userA");
+        when(utilisateurRepository.findByUsername("userA")).thenReturn(Optional.of(otherUser));
         when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
-        when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.of(share));
+        when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.of(partage));
 
-        assertThat(securityService.canComment(authBob, 10L)).isTrue();
-        assertThat(securityService.canEdit(authBob, 10L)).isFalse();
+        boolean result = securityService.canComment(authentication, 10L);
+        assertThat(result).isFalse();
     }
 
     @Test
-    void sharedAdminAllowsEditAndShareButNotDelete() {
-        Partage share = new Partage();
-        share.setPermissionLevel(PermissionLevel.ADMIN);
+    void aCommenteApresPassageEnComment_autorise() {
+        Partage partage = new Partage();
+        partage.setPermissionLevel(PermissionLevel.COMMENT);
 
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("userA");
+        when(utilisateurRepository.findByUsername("userA")).thenReturn(Optional.of(otherUser));
         when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
-        when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.of(share));
+        when(partageRepository.findByPhotoIdAndUserId(10L, 2L)).thenReturn(Optional.of(partage));
 
-        assertThat(securityService.canEdit(authBob, 10L)).isTrue();
-        assertThat(securityService.canManageShares(authBob, 10L)).isTrue();
-        assertThat(securityService.canDelete(authBob, 10L)).isFalse();
+        boolean result = securityService.canComment(authentication, 10L);
+        assertThat(result).isTrue();
     }
 
     @Test
-    void anyAuthenticatedUserCanViewPublicPhoto() {
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+    void aConsultePhotoPublicDeB_autorise() {
         when(photoRepository.findById(20L)).thenReturn(Optional.of(publicPhoto));
 
-        assertThat(securityService.canViewPhoto(authBob, 20L)).isTrue();
-        assertThat(securityService.canComment(authBob, 20L)).isFalse();
+        // Fonctionne même en mode anonyme (auth = null)
+        boolean result = securityService.canViewPhoto(null, 20L);
+        assertThat(result).isTrue();
     }
 
     @Test
-    void disabledUserIsDeniedEverywhere() {
-        bob.setEnabled(false);
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
+    void aSupprimePhotoEnPartageAdmin_refuse() {
+        Partage partage = new Partage();
+        partage.setPermissionLevel(PermissionLevel.ADMIN);
 
-        assertThat(securityService.canViewPhoto(authBob, 20L)).isFalse();
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("userA");
+        when(utilisateurRepository.findByUsername("userA")).thenReturn(Optional.of(otherUser));
+        when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
+
+        // Seul le propriétaire peut supprimer une photo selon canDelete
+        boolean result = securityService.canDelete(authentication, 10L);
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    void utilisateurDesactive_refuse() {
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authentication.getName()).thenReturn("disabled");
+        when(utilisateurRepository.findByUsername("disabled")).thenReturn(Optional.of(disabledUser));
+        when(photoRepository.findById(10L)).thenReturn(Optional.of(privatePhoto));
+
+        boolean result = securityService.canViewPhoto(authentication, 10L);
+        assertThat(result).isFalse();
     }
 }

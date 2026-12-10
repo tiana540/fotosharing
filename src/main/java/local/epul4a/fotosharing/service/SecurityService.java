@@ -31,8 +31,7 @@ public class SecurityService {
     }
 
     public boolean canViewPhoto(Authentication auth, Long photoId) {
-        Utilisateur user = getAuthenticatedUser(auth);
-        if (user == null) return false;
+
 
         Photo photo = photoRepository.findById(photoId).orElse(null);
         if (photo == null) return false;
@@ -40,6 +39,9 @@ public class SecurityService {
         if (photo.getVisibility() == Visibility.PUBLIC) {
             return true;
         }
+        //  Pour les photos non publiques, on exige un utilisateur connecté
+        Utilisateur user = getAuthenticatedUser(auth);
+        if (user == null) return false;
 
         if (isOwner(photo, user)) return true;
         if (photo.getVisibility() == Visibility.PUBLIC) return true;

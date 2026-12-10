@@ -2,6 +2,7 @@ package local.epul4a.fotosharing.domain;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +32,12 @@ public class Utilisateur {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "failed_attempt", columnDefinition = "int default 0")
+    private int failedAttempt = 0;
+
+    @Column(name = "lock_time")
+    private LocalDateTime lockTime;
 
     @OneToMany(mappedBy = "owner", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<Photo> photos = new ArrayList<>();
@@ -73,4 +80,10 @@ public class Utilisateur {
 
     public List<Album> getAlbums() { return albums; }
     public void setAlbums(List<Album> albums) { this.albums = albums; }
+
+    public int getFailedAttempt() { return failedAttempt;}
+    public void setFailedAttempt(int failedAttempt) {this.failedAttempt = failedAttempt;}
+
+    public LocalDateTime getLockTime() {return lockTime;}
+    public void setLockTime(LocalDateTime lockTime) {this.lockTime = lockTime;}
 }
